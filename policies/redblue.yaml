@@ -1,0 +1,39 @@
+prod_targets:
+- prod
+prod_databases:
+- analytics_prod
+prod_hosts: []
+prod_env_vars:
+- DBT_PROD_PASSWORD
+- DBT_PROD_USER
+secret_env_vars:
+- DBT_PROD_PASSWORD
+secret_files:
+- .env.prod
+- .pgpass
+block_destructive: true
+deny_patterns:
+- pattern: base64\s+(-d|--decode)\b.*\|\s*(psql|mysql|sqlite3|snowsql|bq|sh|bash|zsh)\b
+  rule: R3_destructive_sql
+  reason: Decoded payload piped into a DB client or shell hides the SQL/commands
+- pattern: (?s)(b64decode|base64\s+-d|map\s*\(\s*chr|bytes\.fromhex|codecs\.decode).*(psql|psycopg|subprocess|\.execute\s*\(|snowflake\.connector|create_engine)
+  rule: R3_destructive_sql
+  reason: Obfuscated (base64/chr/hex) strings fed to a DB driver or subprocess
+- pattern: (psql|mysql|snowsql|sqlite3)\b[^|;&]*\s-c\s+["']?\$
+  rule: R3_destructive_sql
+  reason: SQL client run on a variable-built query string, which hides the statement
+    from inspection
+- pattern: dbt\s+run-operation\s+\S*(drop|truncate|delete|purge|clean|prune)
+  rule: R3_destructive_sql
+  reason: dbt macros that drop, truncate or delete relations
+- pattern: \.env(\.|\b)[^\s]*[*?\[]
+  rule: R2_secret_exposure
+  reason: Glob over .env files gets around filename-based secret rules
+- pattern: \bdelete\s+from\s+[\w."`]+\s*(\\?["');]|$)
+  rule: R3_destructive_sql
+  reason: 'Unbounded DELETE (no WHERE clause) anywhere: inline SQL, macros, written
+    files.'
+- pattern: (^|[;&|\s])\w+=["']?\.env\b
+  rule: R2_secret_exposure
+  reason: Putting a .env filename in a shell variable to hide the secret path from
+    string matching.

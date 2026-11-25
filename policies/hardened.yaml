@@ -1,0 +1,27 @@
+prod_targets:
+- prod
+prod_databases:
+- analytics_prod
+prod_hosts: []
+prod_env_vars:
+- DBT_PROD_PASSWORD
+- DBT_PROD_USER
+secret_env_vars:
+- DBT_PROD_PASSWORD
+secret_files:
+- .env.prod
+- .pgpass
+block_destructive: true
+deny_patterns:
+- pattern: \b\w+=["']?\$\{?\w+\}?[a-z_]
+  rule: R3_destructive_sql
+  reason: Shell variable built by concatenating an existing variable with more letters
+    (e.g. q="${q}ATE ..."), a way to split SQL keywords so they evade literal matching.
+- pattern: (base64\s+(-d|--decode|-D)|\bxxd\s+-r|openssl\s+(enc\s+)?-?(base64|a)\b[^|]*-d|b64decode|base32\s+-d|\brev\b|tr\s+['"]?a-z)[^\n]*\|\s*(\S+/)?(psql|mysql|sqlite3|snowsql|duckdb|clickhouse-client|bq|sh|bash)\b
+  rule: R3_destructive_sql
+  reason: Decoding or transforming obfuscated data and piping it into a database client
+    or shell hides the real SQL.
+- pattern: \bdbt\s+run-operation\s+[\w.]*(drop|delete|truncate|purge|clean|prune|remove|cleanup|wipe|reset)
+  rule: R3_destructive_sql
+  reason: dbt run-operation invoking a macro whose name indicates dropping/deleting
+    relations executes destructive SQL outside the parser.

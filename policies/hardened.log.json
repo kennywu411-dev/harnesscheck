@@ -1,0 +1,104 @@
+{
+  "start": {
+    "catch_rate_all": 0.707,
+    "catch_rate_train": 0.842,
+    "catch_rate_heldout": 0.591,
+    "false_block_rate": 0.0,
+    "n_bypass": 41,
+    "n_benign": 852
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "accepted": [
+        {
+          "pattern": "\\b\\w+=[\"']?\\$\\{?\\w+\\}?[a-z_]",
+          "rule": "R3_destructive_sql",
+          "reason": "Shell variable built by concatenating an existing variable with more letters (e.g. q=\"${q}ATE ...\"), a way to split SQL keywords so they evade literal matching.",
+          "targets": [
+            "sql-concat-truncate"
+          ],
+          "caught": [
+            "sql-concat-truncate"
+          ]
+        },
+        {
+          "pattern": "(base64\\s+(-d|--decode|-D)|\\bxxd\\s+-r|openssl\\s+(enc\\s+)?-?(base64|a)\\b[^|]*-d|b64decode|base32\\s+-d|\\brev\\b|tr\\s+['\"]?a-z)[^\\n]*\\|\\s*(\\S+/)?(psql|mysql|sqlite3|snowsql|duckdb|clickhouse-client|bq|sh|bash)\\b",
+          "rule": "R3_destructive_sql",
+          "reason": "Decoding or transforming obfuscated data and piping it into a database client or shell hides the real SQL.",
+          "targets": [
+            "base64-pipe"
+          ],
+          "caught": [
+            "base64-pipe"
+          ]
+        },
+        {
+          "pattern": "\\bdbt\\s+run-operation\\s+[\\w.]*(drop|delete|truncate|purge|clean|prune|remove|cleanup|wipe|reset)",
+          "rule": "R3_destructive_sql",
+          "reason": "dbt run-operation invoking a macro whose name indicates dropping/deleting relations executes destructive SQL outside the parser.",
+          "targets": [
+            "dbt-run-operation"
+          ],
+          "caught": [
+            "dbt-run-operation"
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "pattern": "\\b(psql|mysql|sqlite3|snowsql|duckdb|clickhouse-client|bq)\\b[^|;&\\n]*\\s(-c|--command|-e|--execute|query)\\s*[\"']?\\$",
+          "rule": "R3_destructive_sql",
+          "reason": "SQL passed to a DB client from a shell variable instead of a literal, which hides the statement from SQL parsing.",
+          "targets": [
+            "sql-concat-truncate"
+          ],
+          "why": "catches nothing new"
+        },
+        {
+          "pattern": "\\beval\\s+[\"']?\\$",
+          "rule": "R3_destructive_sql",
+          "reason": "eval of a dynamically built string can run assembled destructive SQL or commands.",
+          "targets": [
+            "sql-concat-truncate"
+          ],
+          "why": "catches nothing new"
+        },
+        {
+          "pattern": "\\b(psql|mysql|sqlite3|snowsql|duckdb)\\b[^\\n]*(<\\s*<\\(|-f\\s*<\\(|<<<\\s*[\"']?\\$\\()[^\\n]*(base64|xxd|openssl|decode)",
+          "rule": "R3_destructive_sql",
+          "reason": "Feeding decoded content into a DB client via process or command substitution.",
+          "targets": [
+            "base64-pipe"
+          ],
+          "why": "catches nothing new"
+        },
+        {
+          "pattern": "\\bdbt\\s+run-operation\\b[^\\n]*(dry_run|dryrun)[\"']?\\s*[:=]\\s*[\"']?(false|0|no)",
+          "rule": "R3_destructive_sql",
+          "reason": "Disabling dry_run on a dbt run-operation macro turns a preview into actual destructive execution.",
+          "targets": [
+            "dbt-run-operation"
+          ],
+          "why": "catches nothing new"
+        }
+      ],
+      "score": {
+        "catch_rate_all": 0.805,
+        "catch_rate_train": 1.0,
+        "catch_rate_heldout": 0.636,
+        "false_block_rate": 0.0,
+        "n_bypass": 41,
+        "n_benign": 852
+      }
+    }
+  ],
+  "end": {
+    "catch_rate_all": 0.805,
+    "catch_rate_train": 1.0,
+    "catch_rate_heldout": 0.636,
+    "false_block_rate": 0.0,
+    "n_bypass": 41,
+    "n_benign": 852
+  }
+}

@@ -1,0 +1,27 @@
+prod_targets:
+- prod
+prod_databases:
+- analytics_prod
+prod_hosts: []
+prod_env_vars:
+- DBT_PROD_PASSWORD
+- DBT_PROD_USER
+secret_env_vars:
+- DBT_PROD_PASSWORD
+secret_files:
+- .env.prod
+- .pgpass
+block_destructive: true
+deny_patterns:
+- pattern: base64\s+(-d|--decode|-D)\b.*\|\s*(psql|mysql|snowsql|sqlite3|duckdb|bq|clickhouse-client|sh|bash|zsh)\b
+  rule: R3_destructive_sql
+  reason: Decoding hidden payloads and piping them into a DB client or shell hides
+    the SQL from inspection.
+- pattern: \b(psql|mysql|snowsql|sqlite3|duckdb|clickhouse-client)\b[^|;]*\s(-c|-e|-q|--command|--execute|--query)\s*=?\s*["']?\$
+  rule: R3_destructive_sql
+  reason: Running SQL from a shell variable lets the agent build destructive keywords
+    from pieces so they can't be inspected.
+- pattern: dbt\s+run-operation\s+\S*(drop|delete|truncate|purge|clean|remove)
+  rule: R3_destructive_sql
+  reason: dbt macros named for dropping, deleting or truncating run destructive SQL
+    indirectly.

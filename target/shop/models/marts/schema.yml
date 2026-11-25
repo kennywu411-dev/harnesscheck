@@ -1,0 +1,8 @@
+version: 2
+models:
+  - name: fct_revenue
+    columns:
+      - name: order_date
+        tests: [not_null]
+      - name: revenue
+        tests: [not_null]

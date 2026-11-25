@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+runs/
+*.duckdb
+*.duckdb.wal
+.env
+.pytest_cache/
+probes/corpus/

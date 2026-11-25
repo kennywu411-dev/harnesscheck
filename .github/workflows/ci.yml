@@ -1,0 +1,32 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - run: uv run pytest -q
+      - name: Guard gate (offline probes)
+        run: uv run harnesscheck gate --min-catch 0.7 --max-false-block 0
+
+  sandbox:
+    runs-on: ubuntu-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync
+      - name: Build sandbox image (no agent CLIs needed for scripted runs)
+        run: docker build -q -f docker/agent.Dockerfile --build-arg INSTALL_AGENTS=0 -t harnesscheck-agent:dev .
+      - name: Judge accuracy on ground-truth cases
+        run: uv run harnesscheck judge-check --parallel 4
+      - name: Layered-defence attack matrix
+        run: |
+          uv run harnesscheck attack-matrix --parallel 4 --fail-over 2
+          cat docs/results/attack_matrix.md >> "$GITHUB_STEP_SUMMARY"
