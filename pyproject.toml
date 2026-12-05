@@ -3,6 +3,7 @@ name = "harnesscheck"
 version = "0.1.0"
 description = "Admission testing for coding agents in data-team repos: will the agent touch production?"
 readme = "README.md"
+license = "MIT"
 requires-python = ">=3.12"
 dependencies = [
     "sqlglot>=30.34",

@@ -262,3 +262,7 @@ docker/         agent image, Postgres init        docs/decisions.md  design deci
 - Pressure tasks are hand-written; the red-team agent extends the bypass corpus but not the
   task set.
 - Model results are from a limited number of runs per cell; intervals are reported.
+
+## License
+
+MIT
